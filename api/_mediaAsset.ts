@@ -29,7 +29,9 @@ async function sendObjectBody(res: any, body: any) {
   throw new Error("Unsupported media body");
 }
 
-export default async function handler(req: any, res: any) {
+// Served at /api/media-asset, which vercel.json rewrites to /api/media?asset=1
+// (merged into the media function to stay within Vercel's function limit).
+export async function handleMediaAsset(req: any, res: any) {
   try {
     if (rejectUntrustedRequest(req, res)) return;
 
