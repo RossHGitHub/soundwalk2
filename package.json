@@ -10,7 +10,9 @@
     "build": "tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.node.json && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "vercel-build": "vite build"
+    "vercel-build": "vite build",
+    "mcp": "tsx mcp/server.ts",
+    "typecheck:mcp": "tsc -p mcp/tsconfig.json"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1026.0",
@@ -47,6 +49,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.30.1",
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "@tailwindcss/postcss": "^4.1.11",
     "@types/bcrypt": "^6.0.0",
     "@types/luxon": "^3.7.1",
@@ -69,6 +72,7 @@
     "typescript": "~5.8.3",
     "typescript-eslint": "^8.35.1",
     "vite": "^7.0.4",
-    "vite-plugin-pwa": "^1.2.0"
+    "vite-plugin-pwa": "^1.2.0",
+    "zod": "^4.6.7"
   }
 }
