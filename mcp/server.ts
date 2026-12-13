@@ -3,8 +3,8 @@
 // songs and set lists through the site's existing /api endpoints.
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { clientFromEnv } from "./apiClient";
-import { registerTools } from "./tools";
+import { clientFromEnv } from "../api/_mcp/apiClient.js";
+import { registerTools } from "../api/_mcp/tools.js";
 
 const server = new McpServer(
   { name: "soundwalk", version: "0.1.0" },

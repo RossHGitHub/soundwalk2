@@ -1,4 +1,4 @@
-import type { Gig } from "./types";
+import type { Gig } from "./types.js";
 
 export type RevenueGranularity = "monthly" | "quarterly" | "yearly" | "all";
 

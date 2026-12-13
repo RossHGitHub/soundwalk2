@@ -1,6 +1,7 @@
 import { ListObjectsV2Command } from "@aws-sdk/client-s3";
 import { requireAdmin } from "./_adminAuth.js";
 import { rejectUntrustedRequest } from "./_requestGuards.js";
+import { handleMediaAsset } from "./_mediaAsset.js";
 import {
   buildMediaUrl,
   formatTitleFromKey,
@@ -73,6 +74,8 @@ async function listBucketImages() {
 }
 
 export default async function handler(req: any, res: any) {
+  if (req.query?.asset) return handleMediaAsset(req, res);
+
   try {
     if (rejectUntrustedRequest(req, res)) return;
 

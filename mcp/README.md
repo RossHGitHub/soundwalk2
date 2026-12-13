@@ -1,6 +1,20 @@
 # Soundwalk MCP server
 
-A local [MCP](https://modelcontextprotocol.io) server that lets Claude manage the band admin through the site's existing `/api` endpoints. It runs on your machine over stdio and logs in with a normal admin account, so the backend is unchanged.
+Lets Claude manage the band admin: gigs, availability, money, songs and set lists. It runs inside the site at **`https://soundwalk.uk/api/mcp`**, so it works from the Claude app (web and phone) and from Claude Code. You sign in with your normal Soundwalk admin account.
+
+## Connect it
+
+**Claude app (web, desktop, iPhone/Android):** in claude.ai go to Settings → Connectors → Add custom connector. Name it `Soundwalk`, enter the URL `https://soundwalk.uk/api/mcp` and click Add, then Connect. A Soundwalk sign-in page opens. Log in and click Allow. Connectors you add on the web also show up in the mobile app.
+
+**Claude Code:**
+
+```bash
+claude mcp add --transport http soundwalk https://soundwalk.uk/api/mcp
+```
+
+Then run `/mcp` in Claude Code, choose `soundwalk` and authenticate. The same sign-in page opens in your browser.
+
+Each band member signs in with their own admin account. Sign-ins last 30 days and renew themselves while they're in use. To cut everyone off at once, rotate `JWT_SECRET`, which also logs everyone out of the admin site.
 
 ## Tools
 
@@ -17,45 +31,24 @@ A local [MCP](https://modelcontextprotocol.io) server that lets Claude manage th
 | `search_songs` / `get_song` | Song library search; `get_song` includes lyrics |
 | `list_setlists` / `save_setlist` | Saved set lists with running times; create or overwrite one from song ids |
 
-## Configuration
+## How it works
 
-| Variable | Purpose |
-| --- | --- |
-| `SOUNDWALK_BASE_URL` | Defaults to `https://soundwalk.uk`. Use `http://localhost:3000` (or wherever `vercel dev` runs) to test against local data |
-| `SOUNDWALK_USERNAME` / `SOUNDWALK_PASSWORD` | Admin login. The server logs in again by itself when the token expires |
-| `SOUNDWALK_TOKEN` | Optional: an existing admin JWT instead of a password |
+- `api/mcp.ts` is one Vercel function that serves both the MCP endpoint (stateless Streamable HTTP) and a small OAuth 2.1 server. `vercel.json` rewrites `/.well-known/oauth-*` and `/api/oauth/*` to it.
+- OAuth: dynamic client registration (stateless, with redirect URIs limited to Claude's callback and localhost for Claude Code), PKCE S256, single-use codes, rotating refresh tokens. Used codes and refresh tokens are recorded in the `oauth_used_tokens` collection, which has a TTL index.
+- OAuth tokens are signed with a key derived from `JWT_SECRET`, not `JWT_SECRET` itself, so the site API never accepts them as admin tokens.
+- The tools call the site's own `/api` endpoints with a 10-minute admin token for the signed-in user. This means the MCP follows the same rules as the admin pages, including calendar sync and push notifications.
+- To stay within the Hobby plan's limit of 12 functions, `/api/media-asset` is now served by the media function, through a rewrite. Its URL hasn't changed.
+- Optional env vars: `MCP_BASE_URL` pins the public base URL; it's otherwise taken from the request host. `MCP_API_BASE_URL` sets where the tools call `/api`.
 
-### Claude Code
+## Local stdio version (optional)
+
+`mcp/server.ts` runs the same tools over stdio against any deployment, logging in with a username and password:
 
 ```bash
-claude mcp add soundwalk \
+claude mcp add soundwalk-local \
+  -e SOUNDWALK_BASE_URL=http://localhost:3000 \
   -e SOUNDWALK_USERNAME=... -e SOUNDWALK_PASSWORD=... \
   -- npx tsx /path/to/soundwalk2/mcp/server.ts
 ```
 
-### Claude Desktop
-
-Add this to `claude_desktop_config.json`:
-
-```json
-{
-  "mcpServers": {
-    "soundwalk": {
-      "command": "npx",
-      "args": ["tsx", "/path/to/soundwalk2/mcp/server.ts"],
-      "env": {
-        "SOUNDWALK_USERNAME": "...",
-        "SOUNDWALK_PASSWORD": "..."
-      }
-    }
-  }
-}
-```
-
-Run `npm install` in the repo first. `npm run typecheck:mcp` type-checks the server.
-
-## Notes
-
-- The API only accepts requests whose `Origin` is the site or localhost, so the client sends the base URL's origin. That header is a browser CSRF guard; the admin JWT is still what authorises each call.
-- Dates are UK dates (`YYYY-MM-DD`, Europe/London) and money is GBP, the same as the admin UI.
-- The calendar, revenue and duration logic is imported from `src/pages/admin`, so the MCP and the admin pages give the same answers.
+`npm run typecheck:mcp` type-checks it.

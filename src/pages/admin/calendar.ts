@@ -1,5 +1,5 @@
 import { DateTime } from "luxon";
-import type { Gig, GoogleCalendarEvent } from "./types";
+import type { Gig, GoogleCalendarEvent } from "./types.js";
 
 export const CALENDAR_ZONE = "Europe/London";
 export type DiaryEvent = {

@@ -2,17 +2,40 @@ import { DateTime } from "luxon";
 import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
-import { SoundwalkApiClient } from "./apiClient";
-import { buildDiaryEvents, eventsOnDay, CALENDAR_ZONE } from "../src/pages/admin/calendar";
-import { buildRevenueSummary } from "../src/pages/admin/revenue";
-import { formatDuration, parseDurationToSeconds, SINGERS } from "../src/pages/admin/songs";
+import { SoundwalkApiClient } from "./apiClient.js";
+import { buildDiaryEvents, eventsOnDay, CALENDAR_ZONE } from "../../src/pages/admin/calendar.js";
+import { buildRevenueSummary } from "../../src/pages/admin/revenue.js";
 import type {
   Gig,
   GoogleCalendarFeed,
   SavedSetList,
   Singer,
   Song,
-} from "../src/pages/admin/types";
+} from "../../src/pages/admin/types.js";
+
+// Mirrors src/pages/admin/songs.ts (that module touches window, so the API can't import it).
+const SINGERS: Singer[] = ["Ross", "Keith", "Barry"];
+
+function parseDurationToSeconds(value?: string) {
+  if (!value?.trim()) return 0;
+  const parts = value.split(":").map((p) => Number(p.trim())).filter(Number.isFinite);
+  if (parts.length === 1) return parts[0];
+  if (parts.length === 2) return parts[0] * 60 + parts[1];
+  if (parts.length === 3) {
+    const [h, m, s] = parts;
+    // "3:45:00" is how some durations were stored for 3m45s.
+    return s === 0 && h < 15 ? h * 60 + m : h * 3600 + m * 60 + s;
+  }
+  return 0;
+}
+
+function formatDuration(totalSeconds: number) {
+  const safe = Math.max(0, Math.round(totalSeconds));
+  const h = Math.floor(safe / 3600);
+  const m = Math.floor((safe % 3600) / 60);
+  const s = String(safe % 60).padStart(2, "0");
+  return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${s}` : `${m}:${s}`;
+}
 
 const isoDate = z
   .string()
